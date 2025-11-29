@@ -87,7 +87,8 @@ async def async_setup_entry(hass, config_entry):
                 f"No supported HomeSeer devices or events found, aborting entry setup for {host}."
             )
     except asyncio.TimeoutError:
-        _LOGGER.error(f"Could not connect to HomeSeer at {host}, aborting entry setup.")
+        _LOGGER.error(
+            f"Could not connect to HomeSeer at {host}, aborting entry setup.")
         return False
 
     await bridge.start()
@@ -104,20 +105,21 @@ async def async_setup_entry(hass, config_entry):
         return False
 
     if not allow_events:
-		if "scene" in HOMESEER_PLATFORMS:
-			HOMESEER_PLATFORMS.remove("scene")
+        if "scene" in HOMESEER_PLATFORMS:
+            HOMESEER_PLATFORMS.remove("scene")
 
     hass.data[DOMAIN] = bridge
 
-	async def forward_platforms():
-		"""Forward platforms setup asynchronously."""
-		tasks = []											 
-		for platform in HOMESEER_PLATFORMS:        
-            tasks.append(hass.config_entries.async_forward_entry_setup(config_entry, platform))
+    async def forward_platforms():
+        """Forward platforms setup asynchronously."""
+        tasks = []
+        for platform in HOMESEER_PLATFORMS:
+            tasks.append(hass.config_entries.async_forward_entry_setup(
+                config_entry, platform))
         await asyncio.gather(*tasks)
 
     # Schedule platform setups
-    hass.async_create_task(forward_platforms())				  
+    hass.async_create_task(forward_platforms())
 
     hass.bus.async_listen_once("homeassistant_stop", bridge.stop)
 
@@ -145,7 +147,8 @@ async def async_unload_entry(hass, config_entry):
     tasks = []
     for platform in HOMESEER_PLATFORMS:
         tasks.append(
-            hass.config_entries.async_forward_entry_unload(config_entry, platform)
+            hass.config_entries.async_forward_entry_unload(
+                config_entry, platform)
         )
 
     return all(await asyncio.gather(*tasks))
