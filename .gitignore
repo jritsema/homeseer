@@ -117,3 +117,5 @@ dmypy.json
 
 bin
 pyvenv.cfg
+
+.kiro

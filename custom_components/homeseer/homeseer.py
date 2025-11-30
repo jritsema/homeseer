@@ -128,7 +128,7 @@ class HomeSeerBridge:
             self.remotes.append(HomeSeerRemote(self._hass, device))
             _LOGGER.info(
                 f"Added HomeSeer remote-type device: "
-                f"{device.location2} {device.location} {device.name } ({device.ref})"
+                f"{device.location2} {device.location} {device.name} ({device.ref})"
             )
 
         return True
@@ -267,7 +267,6 @@ class HomeSeerEntity(Entity):
             "name": f"{parent.location2} {parent.location} {parent.name}",
             "model": parent.device_type_string,
             "manufacturer": parent.interface_name,
-            "via_device": (DOMAIN, self._bridge.namespace),
         }
 
     @property
@@ -277,7 +276,8 @@ class HomeSeerEntity(Entity):
 
     async def async_added_to_hass(self) -> None:
         """Register update callback."""
-        self._device.register_update_callback(self.async_schedule_update_ha_state)
+        self._device.register_update_callback(
+            self.async_schedule_update_ha_state)
 
 
 class HomeSeerRemote:

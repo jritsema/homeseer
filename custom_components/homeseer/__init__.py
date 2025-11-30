@@ -59,13 +59,11 @@ async def async_setup_entry(hass, config_entry):
     password = config[CONF_PASSWORD]
     http_port = config[CONF_HTTP_PORT]
     ascii_port = config[CONF_ASCII_PORT]
-    name_template = template.Template(str(config[CONF_NAME_TEMPLATE]))
+    name_template = template.Template(str(config[CONF_NAME_TEMPLATE]), hass)
     allow_events = config[CONF_ALLOW_EVENTS]
     allowed_event_groups = config[CONF_ALLOWED_EVENT_GROUPS]
     forced_covers = config[CONF_FORCED_COVERS]
     allowed_interfaces = config[CONF_ALLOWED_INTERFACES]
-
-    name_template.hass = hass
 
     bridge = HomeSeerBridge(
         hass,
@@ -110,16 +108,7 @@ async def async_setup_entry(hass, config_entry):
 
     hass.data[DOMAIN] = bridge
 
-    async def forward_platforms():
-        """Forward platforms setup asynchronously."""
-        tasks = []
-        for platform in HOMESEER_PLATFORMS:
-            tasks.append(hass.config_entries.async_forward_entry_setup(
-                config_entry, platform))
-        await asyncio.gather(*tasks)
-
-    # Schedule platform setups
-    hass.async_create_task(forward_platforms())
+    await hass.config_entries.async_forward_entry_setups(config_entry, HOMESEER_PLATFORMS)
 
     hass.bus.async_listen_once("homeassistant_stop", bridge.stop)
 
