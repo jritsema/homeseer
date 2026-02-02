@@ -19,8 +19,9 @@ This integration will create Home Assistant entities for the following types of 
 - "Dimmable" devices (i.e. devices with On/Off and Dim controls) as a Home Assistant light entity
 - "Lockable" devices (i.e. devices with Lock/Unlock controls) as a Home Assistant lock entity
 - "Status" devices (i.e. devices with no controls) as a Home Assistant sensor entity
+- "Thermostat" components (setpoints, modes, sensors) as a Home Assistant climate entity
 
-The type of entity created can also depend on whether a "quirk" has been added for the device (see below) and options chosen by the user during configuration. This custom integration currently supports creating entities for the following Home Assistant platforms: binary sensor, cover, light, lock, scene, sensor, switch. Fan and Media Player entities may be added in future updates.
+The type of entity created can also depend on whether a "quirk" has been added for the device (see below) and options chosen by the user during configuration. This custom integration currently supports creating entities for the following Home Assistant platforms: binary sensor, climate, cover, light, lock, scene, sensor, switch. Fan and Media Player entities may be added in future updates.
 
 ## Disclaimer
 
@@ -86,6 +87,27 @@ Certain devices in HomeSeer should be represented as an entity other than their 
 - Z-Wave Sensor Binary as "binary sensor"
 
 Further quirks can be requested by opening an issue in this repository with information about the device (and ideally, debug logs from libhomeseer or the integration itself which will contain the information necessary to create the quirk).
+
+## Climate (Thermostat) Support
+
+The integration automatically detects and groups HomeSeer thermostat components into unified climate entities. Thermostat components are identified by device name patterns and grouped by location to create a single climate entity per thermostat.
+
+### Supported Thermostat Components
+
+- **Setpoint devices**: "Cooling Setpoint", "Heating Setpoint" - provide temperature control
+- **Mode devices**: "Operating Mode", "System Mode", "Fan Mode" - provide HVAC and fan control
+- **Sensor devices**: "Temperature", "Humidity" - provide current readings
+- **State devices**: "Operating State", "Fan State" - provide current system status
+
+### Features
+
+- **Temperature Control**: Single or dual setpoint (heating/cooling) with 1° precision
+- **HVAC Modes**: Off, Heat, Cool, Auto (Heat/Cool), Fan Only
+- **Fan Control**: Dynamic fan modes based on HomeSeer control pairs
+- **Current Readings**: Temperature, humidity, and system status
+- **Automatic Grouping**: Creates one climate entity per thermostat location
+
+For detailed implementation information, see [CLIMATE_IMPLEMENTATION.md](CLIMATE_IMPLEMENTATION.md).
 
 ## Home Assistant events
 

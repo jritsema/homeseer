@@ -29,6 +29,7 @@ DEFAULT_INTERFACE_NAME = "HomeSeer"
 
 HOMESEER_PLATFORMS = [
     "binary_sensor",
+    "climate",
     "cover",
     "light",
     "lock",
