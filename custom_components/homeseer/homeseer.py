@@ -36,6 +36,7 @@ _LOGGER = logging.getLogger(__name__)
 
 DEVICES_MODEL = {
     "binary_sensor": [],
+    "climate": [],
     "cover": [],
     "light": [],
     "lock": [],
@@ -65,6 +66,10 @@ class HomeSeerBridge:
     ):
         self._hass = hass
         self._session = aiohttp_client.async_get_clientsession(self._hass)
+        self._host = host
+        self._http_port = http_port
+        self._username = username
+        self._password = password
         self.api = HomeSeer(
             host,
             self._session,
@@ -188,6 +193,10 @@ class HomeSeerBridge:
                 f"automatically assigning a platform for device ref {device.ref}"
             )
 
+        # Check if this is a thermostat component
+        if self._is_thermostat_component(device):
+            return "climate"
+
         # Return the platform for the device based on the libhomeseer device type
         if type(device) == HomeSeerSwitchableDevice:
             return "switch"
@@ -202,6 +211,77 @@ class HomeSeerBridge:
             f"No valid platform detected for device ref {device.ref} (type: {type(device)})"
         )
         return None
+
+    def _is_thermostat_component(self, device) -> bool:
+        """Check if device is a thermostat component based on device type and name patterns."""
+        # First check device_type_string - most reliable indicator
+        device_type_lower = device.device_type_string.lower() if device.device_type_string else ""
+        if "thermostat" in device_type_lower:
+            return True
+
+        # Check if this device is a child of a thermostat root device
+        if device.relationship == RELATIONSHIP_CHILD and device.associated_devices:
+            for parent_ref in device.associated_devices:
+                if parent_ref in self.api.devices:
+                    parent = self.api.devices[parent_ref]
+                    parent_type_lower = parent.device_type_string.lower() if parent.device_type_string else ""
+                    if "thermostat" in parent_type_lower:
+                        return True
+
+        device_name_lower = device.name.lower()
+
+        # Specific thermostat component patterns from your HomeSeer setup
+        setpoint_patterns = ["setpoint", "set point"]
+        fan_patterns = ["fan mode", "fan"]
+        mode_patterns = ["operating mode", "system mode"]  # Removed generic "mode"
+        temp_patterns = ["temperature", "temp"]
+        humidity_patterns = ["humidity"]
+        state_patterns = ["fan state", "operating state"]
+        battery_patterns = ["battery"]
+
+        # Check for setpoint devices (most reliable indicator)
+        if any(pattern in device_name_lower for pattern in setpoint_patterns):
+            return True
+
+        # Check for fan mode devices
+        if any(pattern in device_name_lower for pattern in fan_patterns):
+            # Additional check to avoid false positives (like ceiling fans)
+            hvac_context = any(word in device_name_lower for word in
+                             ["heating", "cooling", "hvac", "thermostat", "climate"])
+            return hvac_context or "mode" in device_name_lower
+
+        # Check for operating/system mode devices (must be thermostat-related)
+        if any(pattern in device_name_lower for pattern in mode_patterns):
+            hvac_context = any(word in device_name_lower for word in
+                             ["heating", "cooling", "hvac", "thermostat", "climate"])
+            return hvac_context
+
+        # Check for temperature sensors that might be part of thermostat
+        if any(pattern in device_name_lower for pattern in temp_patterns):
+            hvac_context = any(word in device_name_lower for word in
+                             ["heating", "cooling", "hvac", "thermostat", "climate"])
+            return hvac_context
+
+        # Check for humidity sensors (must be thermostat-related)
+        if any(pattern in device_name_lower for pattern in humidity_patterns):
+            hvac_context = any(word in device_name_lower for word in
+                             ["heating", "cooling", "hvac", "thermostat", "climate"])
+            return hvac_context
+
+        # Check for state sensors (must be thermostat-related)
+        if any(pattern in device_name_lower for pattern in state_patterns):
+            hvac_context = any(word in device_name_lower for word in
+                             ["heating", "cooling", "hvac", "thermostat", "climate"])
+            return hvac_context
+
+        # Check for battery (wireless thermostats)
+        if any(pattern in device_name_lower for pattern in battery_patterns):
+            # Only if it's a child of a thermostat (already handled above)
+            # or has thermostat in the device type
+            return False  # Will be caught by child device check above
+
+        # Explicit thermostat naming
+        return "thermostat" in device_name_lower
 
 
 class HomeSeerEntity(Entity):
