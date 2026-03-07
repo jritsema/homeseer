@@ -3,6 +3,8 @@ import logging
 from typing import Any, Dict, List, Optional
 
 from homeassistant.components.climate import (
+    PRESET_ECO,
+    PRESET_HOME,
     ClimateEntity,
     ClimateEntityFeature,
     HVACAction,
@@ -25,8 +27,10 @@ TEMP_STEP = 1.0
 
 # Thermostat component name patterns - maps component type to search patterns
 COMPONENT_PATTERNS = {
-    "heating_setpoint": (["setpoint", "set point"], lambda name: "heat" in name),
-    "cooling_setpoint": (["setpoint", "set point"], lambda name: "cool" in name),
+    "heating_setpoint": (["setpoint", "set point"], lambda name: "heat" in name and "energy" not in name),
+    "cooling_setpoint": (["setpoint", "set point"], lambda name: "cool" in name and "energy" not in name),
+    "energy_save_heating_setpoint": (["setpoint", "set point"], lambda name: "heat" in name and "energy" in name),
+    "energy_save_cooling_setpoint": (["setpoint", "set point"], lambda name: "cool" in name and "energy" in name),
     "fan_state": (["fan state"], None),
     "fan_mode": (["fan mode", "fan"], None),
     "operating_state": (["operating state"], None),
@@ -158,6 +162,7 @@ class HomeSeerClimate(HomeSeerEntity, ClimateEntity):
         self._location_key = location_key
         self._attr_name = f"{components['location2']} {components['location']} Thermostat"
         self._attr_unique_id = f"{bridge.namespace}_{location_key}_climate"
+        self._preset = PRESET_HOME
 
     @property
     def name(self) -> str:
@@ -198,6 +203,9 @@ class HomeSeerClimate(HomeSeerEntity, ClimateEntity):
             features |= ClimateEntityFeature.TURN_ON
             features |= ClimateEntityFeature.TURN_OFF
 
+        if self._components["energy_save_heating_setpoint"] or self._components["energy_save_cooling_setpoint"]:
+            features |= ClimateEntityFeature.PRESET_MODE
+
         return features
 
     @property
@@ -220,6 +228,35 @@ class HomeSeerClimate(HomeSeerEntity, ClimateEntity):
         """Get a component's status string, returns None if component not available."""
         component = self._get_component(component_type)
         return component.status if component else None
+
+    def _active_heating_slot(self) -> str:
+        """Return the active heating setpoint component key based on preset."""
+        if self._preset == PRESET_ECO:
+            return "energy_save_heating_setpoint"
+        return "heating_setpoint"
+
+    def _active_cooling_slot(self) -> str:
+        """Return the active cooling setpoint component key based on preset."""
+        if self._preset == PRESET_ECO:
+            return "energy_save_cooling_setpoint"
+        return "cooling_setpoint"
+
+    @property
+    def preset_mode(self) -> Optional[str]:
+        """Return current preset mode."""
+        return self._preset
+
+    @property
+    def preset_modes(self) -> Optional[List[str]]:
+        """Return available preset modes."""
+        if self._components["energy_save_heating_setpoint"] or self._components["energy_save_cooling_setpoint"]:
+            return [PRESET_HOME, PRESET_ECO]
+        return None
+
+    async def async_set_preset_mode(self, preset_mode: str) -> None:
+        """Set new preset mode."""
+        self._preset = preset_mode
+        self.async_schedule_update_ha_state()
 
     @property
     def min_temp(self) -> float:
@@ -253,28 +290,28 @@ class HomeSeerClimate(HomeSeerEntity, ClimateEntity):
 
         # Return the active setpoint based on current mode
         if mode == HVACMode.HEAT:
-            return self._get_component_value("heating_setpoint", float)
+            return self._get_component_value(self._active_heating_slot(), float)
         elif mode == HVACMode.COOL:
-            return self._get_component_value("cooling_setpoint", float)
+            return self._get_component_value(self._active_cooling_slot(), float)
 
         # Fallback: prefer heating setpoint, then cooling
         return (
-            self._get_component_value("heating_setpoint", float)
-            or self._get_component_value("cooling_setpoint", float)
+            self._get_component_value(self._active_heating_slot(), float)
+            or self._get_component_value(self._active_cooling_slot(), float)
         )
 
     @property
     def target_temperature_high(self) -> Optional[float]:
         """Return the upper bound target temperature (used in HEAT_COOL mode)."""
         if self.hvac_mode == HVACMode.HEAT_COOL:
-            return self._get_component_value("cooling_setpoint", float)
+            return self._get_component_value(self._active_cooling_slot(), float)
         return None
 
     @property
     def target_temperature_low(self) -> Optional[float]:
         """Return the lower bound target temperature (used in HEAT_COOL mode)."""
         if self.hvac_mode == HVACMode.HEAT_COOL:
-            return self._get_component_value("heating_setpoint", float)
+            return self._get_component_value(self._active_heating_slot(), float)
         return None
 
     @property
@@ -363,10 +400,10 @@ class HomeSeerClimate(HomeSeerEntity, ClimateEntity):
         temp_low = kwargs.get("target_temperature_low")
 
         if temp_high is not None:
-            await self._set_component_value("cooling_setpoint", int(temp_high))
+            await self._set_component_value(self._active_cooling_slot(), int(temp_high))
 
         if temp_low is not None:
-            await self._set_component_value("heating_setpoint", int(temp_low))
+            await self._set_component_value(self._active_heating_slot(), int(temp_low))
 
         # Handle single setpoint mode
         temperature = kwargs.get(ATTR_TEMPERATURE)
@@ -377,14 +414,14 @@ class HomeSeerClimate(HomeSeerEntity, ClimateEntity):
 
         # Determine which setpoint to set based on current mode
         if self.hvac_mode == HVACMode.HEAT:
-            await self._set_component_value("heating_setpoint", temp_int)
+            await self._set_component_value(self._active_heating_slot(), temp_int)
         elif self.hvac_mode == HVACMode.COOL:
-            await self._set_component_value("cooling_setpoint", temp_int)
+            await self._set_component_value(self._active_cooling_slot(), temp_int)
         # Fallback: prefer heating, then cooling
-        elif self._get_component("heating_setpoint"):
-            await self._set_component_value("heating_setpoint", temp_int)
+        elif self._get_component(self._active_heating_slot()):
+            await self._set_component_value(self._active_heating_slot(), temp_int)
         else:
-            await self._set_component_value("cooling_setpoint", temp_int)
+            await self._set_component_value(self._active_cooling_slot(), temp_int)
 
     async def _set_mode_by_label(self, component_type: str, target_label: str) -> bool:
         """Set a mode by finding and applying the matching control pair label.

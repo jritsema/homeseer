@@ -9,6 +9,7 @@ The climate platform automatically detects and groups HomeSeer thermostat compon
 ## Features
 
 ### Automatic Detection
+
 - Detects thermostat components by device name patterns
 - Groups related devices by location (`location2_location`)
 - Creates one climate entity per thermostat location
@@ -18,8 +19,10 @@ The climate platform automatically detects and groups HomeSeer thermostat compon
 
 | Component Type | Detection Patterns | Purpose |
 |---|---|---|
-| **Heating Setpoint** | "setpoint", "set point" + "heat" | Target heating temperature |
-| **Cooling Setpoint** | "setpoint", "set point" + "cool" | Target cooling temperature |
+| **Heating Setpoint** | "setpoint"/"set point" + "heat", no "energy" | Target heating temperature (home preset) |
+| **Cooling Setpoint** | "setpoint"/"set point" + "cool", no "energy" | Target cooling temperature (home preset) |
+| **Energy Save Heating Setpoint** | "setpoint"/"set point" + "heat" + "energy" | Target heating temperature (eco preset) |
+| **Energy Save Cooling Setpoint** | "setpoint"/"set point" + "cool" + "energy" | Target cooling temperature (eco preset) |
 | **Operating Mode** | "operating mode", "system mode", "mode" | HVAC mode (Heat/Cool/Auto/Off) |
 | **Fan Mode** | "fan mode", "fan" | Fan control (Auto/On/etc.) |
 | **Temperature** | "temperature", "temp" + HVAC context | Current temperature sensor |
@@ -32,6 +35,7 @@ The climate platform automatically detects and groups HomeSeer thermostat compon
 
 - **Temperature Control**: Single or dual setpoint (heating/cooling)
 - **HVAC Modes**: Off, Heat, Cool, Heat/Cool (Auto), Fan Only
+- **Preset Modes**: Home (primary setpoints) and Eco (energy save setpoints), if energy save devices are detected
 - **Fan Modes**: Dynamic list from HomeSeer control pairs
 - **Current Temperature**: From temperature sensor component
 - **Current Humidity**: From humidity sensor component (if available)
@@ -41,25 +45,32 @@ The climate platform automatically detects and groups HomeSeer thermostat compon
 ## Implementation Details
 
 ### Device Grouping
+
 Devices are grouped by location using the pattern `{location2}_{location}`:
-```
+
+```txt
 Basement_Office → "Basement Office Thermostat"
 Upstairs_Master Bedroom → "Upstairs Master Bedroom Thermostat"
 ```
 
 ### Control Methods
+
 - **Temperature**: Uses `control_device_by_value` with integer temperature values
 - **HVAC/Fan Modes**: Uses control pairs fetched from HomeSeer API
 - **Mode Selection**: Matches control pair labels (case-insensitive)
 
 ### Temperature Behavior
+
 - **Single Mode**: Sets appropriate setpoint based on current HVAC mode
 - **Dual Mode**: Supports separate high/low temperature ranges
 - **Fallback**: Prefers heating setpoint, then cooling setpoint
 - **Units**: Fahrenheit only (45-95°F range, 1° steps)
+- **Preset-aware**: All temperature reads and writes use the active preset's setpoint pair (home = primary, eco = energy save)
 
 ### Control Pair Integration
+
 The integration fetches control pairs for mode devices during setup:
+
 - Fan mode control pairs provide available fan speeds/modes
 - Operating mode control pairs provide HVAC mode options
 - Control values are cached for efficient operation
@@ -67,6 +78,7 @@ The integration fetches control pairs for mode devices during setup:
 ## Configuration
 
 No additional configuration required. The integration automatically:
+
 1. Detects thermostat components during device discovery
 2. Groups components by location
 3. Fetches control pairs for mode devices
@@ -77,6 +89,7 @@ No additional configuration required. The integration automatically:
 For a typical Z-Wave thermostat in "Basement Office":
 
 **HomeSeer Devices:**
+
 - Cooling Setpoint (ref 191)
 - Heating Setpoint (ref 190)
 - Fan Mode (ref 186)
@@ -84,6 +97,7 @@ For a typical Z-Wave thermostat in "Basement Office":
 - Temperature (ref 184)
 
 **Result:**
+
 - Climate entity: "Basement Office Thermostat"
 - Features: Dual setpoint, HVAC modes, fan control
 - Current temperature from sensor device
@@ -91,17 +105,21 @@ For a typical Z-Wave thermostat in "Basement Office":
 ## Troubleshooting
 
 ### No Climate Entities Created
+
 - Ensure at least one setpoint device exists per location
 - Check device names match detection patterns
 - Verify devices are in same location2/location
 
 ### Missing Features
+
 - **No fan control**: Fan Mode device not detected or no control pairs
 - **No mode switching**: Operating Mode device not detected
 - **No current temperature**: Temperature sensor not detected
 
 ### Testing Detection
+
 Run the test script to verify device detection:
+
 ```bash
 python3 test_thermostat_detection.py
 ```
@@ -116,7 +134,6 @@ python3 test_thermostat_detection.py
 ## Future Enhancements
 
 - Celsius temperature support
-- Preset modes (Away, Sleep, etc.)
 - Multi-zone thermostat support
 - Enhanced error handling for missing control pairs
 - Support for additional thermostat manufacturers

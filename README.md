@@ -1,5 +1,3 @@
-**PLEASE NOTE: THIS IS A MAINTAINED FORK OF THE ORIGINAL REPOSITORY. IT IS PROVIDED "AS-IS" WITHOUT ANY WARRANTIES OR GUARANTEES OF SUPPORT.**
-
 # HomeSeer Integration for Home Assistant (Maintained Fork)
 
 **IMPORTANT:** This is a **maintained fork** of the original HomeSeer integration for Home Assistant.  
@@ -26,6 +24,7 @@ The type of entity created can also depend on whether a "quirk" has been added f
 ## Disclaimer
 
 This repository is a community-maintained fork of the original [HomeSeer integration](https://github.com/marthoc/homeseer).  
+
 - There is **no official affiliation** with HomeSeer or its developers.  
 - This software is provided **as-is**, without any warranties or guarantees of functionality.  
 - Support is not guaranteed, but issues and pull requests are welcome.
@@ -37,13 +36,13 @@ Use this integration at your own risk.
 - Updated to fix breaking changes introduced in Home Assistant 2025.1.
 - Includes compatibility updates for future Home Assistant releases.
 
-
 ### Pre-Installation
-This integration communicates with HomeSeer via both JSON and ASCII. You must enable control using JSON and ASCII commands in Tools/Setup/Network in the HomeSeer web interface. 
+
+This integration communicates with HomeSeer via both JSON and ASCII. You must enable control using JSON and ASCII commands in Tools/Setup/Network in the HomeSeer web interface.
 
 ## Installation
-This custom integration must be installed for it to be loaded by Home Assistant.
 
+This custom integration must be installed for it to be loaded by Home Assistant.
 
 ### Manual
 
@@ -74,7 +73,8 @@ After clicking submit, the following additional options will be presented to the
 |Entity Name Template|A template (Jinja2 format) describing how Home Assistant entities will be named. Default format is "location2 location name".|"{{ device.location2 }} {{ device.location }} {{ device.name }}"|
 |Create Scenes from HomeSeer Events?|If this box is ticked, a Home Assistant Scene will be created for each Event in HomeSeer. Events can be filtered by group during a later stage of the configuration.|True|
 
-After clicking submit, the user will be presented with successive dialogs to select: 
+After clicking submit, the user will be presented with successive dialogs to select:
+
 - Technology interfaces present in HomeSeer to allow in Home Assistant. The type "HomeSeer" represents devices native to HomeSeer such as virtual devices. (Note: Z-Wave is best-supported, but most devices from other interfaces should 'just work'.) Deselecting an interface name here means that devices from that interface will NOT create Entities in Home Assistant.
 - If the user has ticked "Create scenes from HomeSeer Events?", the user will be able to select Event Groups in HomeSeer to allow in Home Assistant. Selecting any groups here will allow ONLY those groups; selecting no groups here will allow ALL event groups. The selected groups (or all groups) will create a Home Assistant Scene for each Event in that group.
 - Switches and Dimmers from HomeSeer to be represented as Covers (i.e. blinds or garage doors) in Home Assistant. Device refs selected here will not create a Switch or Light entity in Home Assistant but instead a garage door or blind.
@@ -82,6 +82,7 @@ After clicking submit, the user will be presented with successive dialogs to sel
 ## Quirks
 
 Certain devices in HomeSeer should be represented as an entity other than their HomeSeer features would suggest. Quirks exist in this integration to allow "forcing" a certain type of device to be a certain Home Assistant entity. Currently, there are quirks for the following types of devices:
+
 - Z-Wave Barrier Operator as "cover" (i.e. a garage door)
 - Z-Wave Central Scene as Home Assistant events (see below)
 - Z-Wave Sensor Binary as "binary sensor"
@@ -103,6 +104,7 @@ The integration automatically detects and groups HomeSeer thermostat components 
 
 - **Temperature Control**: Single or dual setpoint (heating/cooling) with 1° precision
 - **HVAC Modes**: Off, Heat, Cool, Auto (Heat/Cool), Fan Only
+- **Preset Modes**: Home and Eco (when energy save setpoints are present) — allows viewing and editing both primary and energy save setpoints
 - **Fan Control**: Dynamic fan modes based on HomeSeer control pairs
 - **Current Readings**: Temperature, humidity, and system status
 - **Automatic Grouping**: Creates one climate entity per thermostat location
@@ -117,10 +119,12 @@ The event will contain the following parameters:
 
 `event_type`: homeseer_event  
 `event_data`:
+
 - `id`: Device Ref of the Central Scene device in HomeSeer.
 - `event`: Numeric value of the device in HomeSeer for a given event.
 
 Currently, the following types of HomeSeer devices will fire events in Home Assistant:
+
 - Z-Wave Central Scene
 
 Support for other "stateless" devices (i.e. remotes) such as these can be added in future updates. Please request support by opening an issue in this repository.
@@ -128,6 +132,7 @@ Support for other "stateless" devices (i.e. remotes) such as these can be added 
 ## Services
 
 The integration exposes the following services:
+
 - homeseer.control_device_by_value
 
 ### homeseer.control_device_by_value
@@ -142,7 +147,6 @@ Allows the user to set any value on a HomeSeer device.
 ## Caveats
 
 The HomeSeer JSON API exposes only limited information about the devices present in HomeSeer. Requests for certain features may be declined due to the required data not being present in the API response.
-
 
 ## Contributions and Feedback
 
